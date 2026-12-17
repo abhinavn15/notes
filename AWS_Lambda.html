@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS Lambda</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    pre {
+      background: #14212b;
+      color: #e9f2f4;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font: .88em/1.5 Consolas, monospace;
+      margin: 12px 0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 130px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .small { color: var(--muted); font-size: 13px; }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS Lambda</h1>
+  <p class="intro">Notes on monitoring an API on AWS Lambda.</p>
+
+  <h2>1. Goal</h2>
+  <p>Build an <strong>automated health check</strong> for the Evolra chatbot. When the chat path goes down, we get notified by email.</p>
+  <p>Healthy means:</p>
+  <ul>
+    <li>We can start a chat via the widget API</li>
+    <li>We can send a sample message</li>
+    <li>We get a real bot reply (non-empty <code>message</code>, no error field)</li>
+  </ul>
+
+  <h2>2. Approach</h2>
+  <p>Use an <strong>API-based synthetic probe</strong> that follows the same path the website widget already uses.</p>
+  <ul>
+    <li>Fast, cheap, and stable</li>
+    <li>Tests the real chat path</li>
+    <li>Easy to schedule in AWS</li>
+  </ul>
+  <p>The widget already does:</p>
+  <ol>
+    <li><code>POST /widget/start_chat</code> with <code>Authorization: Bot &lt;slug&gt;</code></li>
+    <li><code>POST /widget/send_message</code> with the returned <code>interaction_id</code> and the user message</li>
+  </ol>
+  <div class="important">
+    <strong>Pass criteria:</strong> <code>start_chat</code> returns <code>interaction_id</code>; <code>send_message</code> returns a non-empty bot <code>message</code>; no <code>error</code> field; finishes within ~30–45s.
+  </div>
+
+  <h2>3. Where the script should run</h2>
+  <p>Do not run the checker on the same EC2 that hosts the chatbot. If that instance is down, the script is also down and you get no notification.</p>
+  <ul>
+    <li>The script only needs the public API URL, bot slug, sample message, and an alert channel.</li>
+    <li>Good place to run it: <strong>AWS Lambda + EventBridge</strong> — wakes on a schedule, calls the APIs, then sleeps. Not on your app EC2.</li>
+  </ul>
+
+  <h2>4. What you need</h2>
+  <table>
+    <thead>
+      <tr><th>Piece</th><th>Value / meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>API base URL</td><td><code>https://api.evolra.ai</code></td></tr>
+      <tr><td>Sample message</td><td><code>what is evolra ai</code></td></tr>
+      <tr><td>Bot slug</td><td>Widget embed token (e.g. <code>9iX9sQcN</code>)</td></tr>
+    </tbody>
+  </table>
+  <p>The <strong>bot slug</strong> is the public embed ID (<code>data-token</code>). In API calls it becomes <code>Authorization: Bot AbC12xyz</code>.</p>
+
+  <h2>5. Manual testing of API</h2>
+  <p>Test the API on Windows PowerShell or Postman.</p>
+
+  <p><strong>Request 1 — Start chat</strong></p>
+  <ul>
+    <li>POST <code>https://api.evolra.ai/widget/start_chat</code></li>
+    <li>Header <code>Authorization</code>: <code>Bot 9iX9sQcN</code></li>
+    <li>Header <code>Content-Type</code>: <code>application/json</code></li>
+    <li>Body: <code>{}</code></li>
+    <li><strong>Pass:</strong> HTTP 200 and an <code>interaction_id</code></li>
+  </ul>
+
+  <p><strong>Request 2 — Send message</strong></p>
+  <ul>
+    <li>POST <code>https://api.evolra.ai/widget/send_message</code></li>
+    <li>Header <code>Content-Type</code>: <code>application/json</code></li>
+    <li>Body includes <code>interaction_id</code>, <code>sender: "user"</code>, and <code>message_text</code></li>
+    <li><strong>Pass:</strong> HTTP 200, non-empty <code>message</code>, no <code>error</code></li>
+    <li>Can take ~10–30 seconds (LLM) — that is normal</li>
+  </ul>
+  <h2>6. Python script</h2>
+
+
+  <p><strong>Script behavior</strong></p>
+  <ol>
+    <li>Read config from environment variables</li>
+    <li>Call <code>/widget/start_chat</code></li>
+    <li>Call <code>/widget/send_message</code> with the probe message</li>
+    <li>Retry a few times on failure (default 3, with delay)</li>
+    <li>If still failing → send email alert via SMTP</li>
+    <li>If passing → send email alert via SMTP</li>
+  </ol>
+
+
+
+
+  <h2>7. Lambda + EventBridge</h2>
+  <p><strong>Lambda</strong> stores your script in AWS and runs it on demand. You do not manage a server (serverless for you). Pay for uptime and memory usage.</p>
+  
+  <p><strong>EventBridge</strong> is the alarm clock, it <strong>invokes</strong> Lambda on a schedule.</p>
+  <div class="flow">
+    <div class="node"><strong>EventBridge</strong><small>Timer fires</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Lambda</strong><small>Runs healthcheck</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>API</strong><small>start + send</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Email</strong><small>Only on fail</small></div>
+  </div>
+  <ul>
+    <li><strong>Timeout:</strong> set to <strong>1 minute</strong> (Max uptime).</li>
+    <li><strong>Memory:</strong> <strong>256 MB</strong> (a successful test used ~57 MB).</li>
+    <li><strong>Handler:</strong> <code>healthcheck.lambda_handler</code> — file <code>healthcheck.py</code>, function <code>lambda_handler</code>.</li>
+  </ul>
+
+
+
+  <h2>8. Deploy step by step</h2>
+
+  <p><strong>1. Create the function</strong></p>
+  <ul>
+    <li>Lambda → Create function → Author from scratch</li>
+    <li>Runtime: <strong>Python 3.12</strong>, architecture x86_64</li>
+  </ul>
+
+  <p><strong>2. Upload code</strong></p>
+  <ul>
+    <li>Code → Update from a .zip file → select <code>evolra-healthcheck-lambda.zip</code></li>
+    <li>File list should show <code>healthcheck.py</code></li>
+  </ul>
+
+  <p><strong>3. Set handler, timeout, memory</strong></p>
+  <ul>
+    <li>Handler: <code>healthcheck.lambda_handler</code></li>
+    <li>Timeout: <strong>1 min</strong></li>
+    <li>Memory: <strong>256 MB</strong></li>
+  </ul>
+
+  <p><strong>4. Environment variables</strong></p>
+  <ul>
+    <li>Add the environment variables</li>
+  </ul>
+
+
+
+  <h2>9. Schedule — every 24 hours</h2>
+  <p>Add trigger: <strong>EventBridge</strong> → schedule expression:</p>
+  <pre><code>rate(1 day)</code></pre>
+  <p>About once every 24 hours from when the rule was created.</p>
+
+
+
+  <h2>10. Cost</h2>
+  <ul>
+    <li><strong>Lambda</strong> — run the funtion</li>
+    <li><strong>EventBridge</strong> — daily wake-up</li>
+    <li><strong>SMTP</strong> — Evolra mail (outside AWS billing for the send itself)</li>
+  </ul>
+  <p>With ~1 run/day and ~3 seconds at 256 MB, cost is typically <strong>near zero</strong>.
+
+
+
+  <footer>Evolra API monitoring</footer>
+</article>
+</main>
+</body>
+</html>

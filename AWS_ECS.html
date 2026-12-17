@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS ECS</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font:  .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 130px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .small { color: var(--muted); font-size: 13px; }
+    .vflow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      margin: 16px 0 8px;
+      max-width: 520px;
+    }
+    .vflow .step {
+      background: #fff;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .vflow .step strong { display: block; margin-bottom: 2px; }
+    .vflow .step small { color: var(--muted); }
+    .vflow .varrow {
+      text-align: center;
+      color: #8292a8;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.2;
+      padding: 2px 0;
+    }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS ECS</h1>
+  <p class="intro">Notes on how to deploy an application to AWS ECS.</p>
+
+  <h2>1. What is ECS?</h2>
+  <p><strong>Amazon ECS (Elastic Container Service)</strong> is an AWS service used to run and manage containerised applications.</p>
+  <p>We package our application into a Docker image and use ECS to run and manage it.</p>
+
+  <h2>2. What is an ECS Cluster?</h2>
+  <p>An <strong>ECS Cluster</strong> is a logical group or environment where we organise and manage our ECS services and tasks.</p>
+  <p>We can create multiple services inside one cluster. For example, we can keep our API, worker and notification applications in the same cluster.</p>
+
+  <h2>3. What is an ECS Service?</h2>
+  <p>An <strong>ECS Service</strong> manages the tasks for an application.</p>
+  <ul>
+    <li>We create a service inside an ECS cluster.</li>
+    <li>We tell the service how many tasks we want running. This is called the <strong>desired count</strong>.</li>
+    <li>ECS tries to keep that number of tasks running.</li>
+    <li>If a task stops unexpectedly, the service can start a replacement task to maintain the desired count.</li>
+  </ul>
+  <div class="important">
+    <strong>Core rule:</strong> An ECS service runs <strong>copies of one task definition</strong>.
+    Those copies are the <strong>same app scaled out, not different tools</strong>.
+  </div>
+
+  <h2>4. What is a Task?</h2>
+  <p>A <strong>Task</strong> is a running instance created from an ECS Task Definition.</p>
+  <ul>
+    <li><strong>Task Definition</strong> = We configure the Docker image, CPU, memory, ports, and environment variables for the task.</li>
+    <li>We can add multiple containers in one task definition.</li>
+    <li>Each container can have its own image, environment variables, and ports.</li>
+    <li>CPU and memory on the task definition apply to the <strong>whole task</strong> (shared by all containers).</li>
+    <li><strong>Task</strong> = one running copy made from that task definition.</li>
+    <li><strong>Service</strong> = manages adding multiple copies of the task based on the <strong>desired count</strong> to handle more requests and improve availability.</li>
+  </ul>
+
+  <div class="note">
+    <strong>Note:</strong> An ECS service uses one Task Definition for its tasks. If we want to run a separate application (a new image), we usually create a separate ECS service.
+  </div>
+
+  <h2>5. Task networking</h2>
+
+  <p><strong>What is a network?</strong></p>
+  <ul>
+    <li>A <strong>network</strong> is a group of devices connected so they can share data with each other.</li>
+    <li>Each device gets an <strong>IP address</strong> so traffic knows where to go.</li>
+    <li><strong>Private IP</strong> — used to talk <em>inside</em> the network (not meant to be reached from the public internet).</li>
+    <li><strong>Public IP</strong> — used to talk <em>over the internet</em>.</li>
+  </ul>
+
+  <p><strong>What is a VPC?</strong></p>
+  <ul>
+    <li>A <strong>VPC</strong> is our own isolated network inside AWS — a virtual network, not with physical cables.</li>
+    <li>We deploy resources in it: Fargate tasks, EC2, load balancers, databases, and so on.</li>
+    <li>Those resources talk to each other using <strong>private IPs</strong> (if security rules allow it).</li>
+  </ul>
+
+  <p><strong>IPs on Fargate tasks</strong></p>
+  <ul>
+    <li>Every Fargate task gets its own <strong>private IP</strong> through ENI (Elastic Network Interface) which provides them IP and adds them to the VPC.</li>
+    <li>A task can optionally also get a <strong>public IP</strong> for internet access.</li>
+  </ul>
+
+  <p><strong>Public access — two options</strong></p>
+  <ul>
+    <li><strong>Option 1: Direct public IP</strong>
+      <ul>
+        <li>Enable <strong>Auto-assign public IP</strong> on the ECS service.</li>
+        <li>Each task gets a public IP + private IP.</li>
+        <li>Users hit the task directly via public IP and port (security groups must allow it).</li>
+      </ul>
+    </li>
+    <li><strong>Option 2: Load Balancer</strong>
+      <ul>
+        <li>Users send requests to a public <strong>Application Load Balancer (ALB)</strong> (ALB with public IP).</li>
+        <li>The ALB forwards to tasks using their <strong>private IP</strong> and port.</li>
+        <li>Tasks can stay in private subnets with no public IP.</li>
+        <li>ALB ↔ tasks traffic stays on the VPC private network.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <div class="important">
+    <strong>Key takeaway:</strong> Every Fargate task gets its own private IP. Expose tasks with public IPs, or put a public load balancer in front and reach tasks over private IPs.
+  </div>
+
+  <h2>6. What is a Docker Image?</h2>
+  <p>A <strong>Docker image</strong> is the packaged version of our application. It contains the application code and the dependencies needed to run it.</p>
+  <ul>
+    <li>A <strong>Dockerfile</strong> is a text file with step-by-step instructions to build the image (base image, copy code, install dependencies, start command, and so on).</li>
+    <li>We create a Docker image by building from a Dockerfile (<code>docker build</code>).</li>
+    <li>We run the image as a <strong>container</strong> (<code>docker run</code>). The container is the running instance of the image.</li>
+    <li>In ECS, when a task starts, ECS runs containers from the images defined in the task definition.</li>
+  </ul>
+
+  <h2>7. What is ECR?</h2>
+  <p><strong>Amazon ECR (Elastic Container Registry)</strong> is where we store our Docker images in AWS.</p>
+  <ol>
+    <li>We build a Docker image from our application.</li>
+    <li>We push the image to an ECR repository.</li>
+    <li>Our ECS task definition refers to that image.</li>
+    <li>ECS pulls the image and starts the container when it launches a task.</li>
+  </ol>
+
+  <div class="flow" aria-label="Deployment flow">
+    <div class="node"><strong>Application</strong><small>Source code</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Docker Image</strong><small>Packaged app</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Amazon ECR</strong><small>Stores image</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>ECS Task</strong><small>Runs container</small></div>
+  </div>
+
+
+  <h2>8. What infrastructure does a Task run on?</h2>
+  <p>This depends on the compute option we choose for the ECS service.</p>
+  <table>
+    <thead>
+      <tr><th>Option</th><th>Who manages the server?</th><th>What do we configure?</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>EC2</strong></td>
+        <td>We manage the EC2 instances (virtual servers), including their capacity and operating system maintenance.</td>
+        <td>We choose and manage the EC2 capacity. ECS places tasks on available registered instances.</td>
+      </tr>
+      <tr>
+        <td><strong>Fargate</strong></td>
+        <td>AWS manages the underlying server infrastructure.</td>
+        <td>We configure task CPU, memory, networking and other task settings. We do not choose or manage the underlying EC2 instance.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>With EC2, multiple tasks can run on the same EC2 instance if enough resources are available. With Fargate, AWS manages the compute used by each task, so we do not select a shared EC2 instance ourselves.</p>
+
+  <h2>9. Putting everything together</h2>
+  <div class="flow">
+    <div class="node"><strong>ECS Cluster</strong><small>Groups workloads</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>ECS Service</strong><small>Maintains task count</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>ECS Task</strong><small>Runs containers</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Container</strong><small>Runs the application</small></div>
+  </div>
+  <ul>
+    <li><strong>Cluster:</strong> Groups and organises ECS workloads.</li>
+    <li><strong>Service:</strong> Keeps N copies of <em>one</em> task definition running (same app scaled out).</li>
+    <li><strong>Task definition:</strong> Blueprint for the app (image, CPU, memory, env vars).</li>
+    <li><strong>Task:</strong> One running copy of that task definition.</li>
+    <li><strong>Container:</strong> The running application process inside the task.</li>
+    <li><strong>Docker image:</strong> The packaged application used to create a container.</li>
+    <li><strong>ECR:</strong> Stores Docker images.</li>
+    <li><strong>EC2 or Fargate:</strong> Provides the compute capacity on which tasks run.</li>
+  </ul>
+
+  <h2>10. How we create an ECS Service</h2>
+
+  <p><strong>1. Open the cluster</strong></p>
+  <ul>
+    <li>Go to Amazon ECS → open cluster → <strong>Create Service</strong>.</li>
+  </ul>
+
+  <p><strong>2. Configure the service</strong></p>
+  <ul>
+    <li>Compute: <strong>AWS Fargate</strong></li>
+    <li>Task definition</li>
+    <li>Service name</li>
+    <li>Desired tasks</li>
+  </ul>
+
+  <p><strong>3. Configure networking</strong></p>
+  <ul>
+    <li><strong>VPC:</strong> Default VPC</li>
+    <li><strong>Subnets:</strong> Subnets from the default VPC (a subnet is a smaller IP address range inside the VPC where the task’s IP address is placed).</li>
+    <li><strong>Auto-assign public IP:</strong> Enabled (assigns public IP to the task)</li>
+    <li><strong>Security group</strong> — a virtual firewall for the task (A <strong>firewall</strong> is a filter that allows or blocks traffic based on rules such as port, protocol, and source/destination).</li>
+  </ul>
+
+  <p><strong>4. Configure the security group</strong></p>
+  <ul>
+    <li>Create a group.</li>
+    <li><strong>Inbound:</strong> Custom TCP (TCP: common way to send data over the internet), host port, source IP.</li>
+    <li><strong>Outbound:</strong> leave the default.</li>
+  </ul>
+
+  <p><strong>5. Create</strong></p>
+  <ul>
+    <li>Review the settings → click <strong>Create</strong>.</li>
+  </ul>
+
+  <footer>AWS ECS &amp; CloudFront fundamentals</footer>
+</article>
+</main>
+</body>
+</html>

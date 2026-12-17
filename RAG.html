@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-size: 16px; margin: 16px 0 6px; }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 110px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important, .success {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .vflow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      margin: 16px 0 8px;
+      max-width: 560px;
+    }
+    .vflow .step {
+      background: #fff;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .vflow .step strong { display: block; margin-bottom: 2px; }
+    .vflow .step small { color: var(--muted); }
+    .vflow .varrow {
+      text-align: center;
+      color: #8292a8;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.2;
+      padding: 2px 0;
+    }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>RAG</h1>
+  <p class="intro">Notes on RAG architecture.</p>
+
+
+
+  <h2>1. What is RAG?</h2>
+  <p><strong>RAG</strong> = retrieve relevant data → add them to the prompt → LLM answers from that context. No retraining.</p>
+  <div class="flow" aria-label="RAG flow">
+    <div class="node"><strong>Question</strong><small>User asks</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Retrieve</strong><small>Find chunks</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Augment</strong><small>Build prompt</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Generate</strong><small>Answer</small></div>
+  </div>
+  <ul>
+    <li><strong>Retrieve</strong> — search the knowledge base for chunks related to the question.</li>
+    <li><strong>Augment</strong> — place context, history, and instructions into the model request.</li>
+    <li><strong>Generate</strong> — answer using context; refuse when context is absent.</li>
+    <li>Use <strong>RAG</strong> when facts change often, docs are private, or answers must cite sources.</li>
+  </ul>
+  <div class="note">
+    <strong>Debug rule:</strong> Wrong answer may be extraction, chunking, embedding, retrieval, prompt, or model. Do not always blame the LLM.
+  </div>
+
+  <h2>2. Extraction</h2>
+  <ul>
+    <li><strong>What happens:</strong> Source → plain text, so later stages can chunk and embed it.</li>
+    <li><strong>Website:</strong> BeautifulSoup for static pages, Playwright for dynamic pages.</li>
+    <li><strong>Files:</strong>
+      <ul>
+        <li><strong>PDF:</strong> pymupdf4llm or PyPDF2, then pytesseract OCR if needed</li>
+        <li><strong>DOCX:</strong> docx2txt or docling</li>
+        <li><strong>Images:</strong> Pillow and pytesseract</li>
+      </ul>
+    </li>
+    <li><strong>YouTube:</strong> transcripts via Apify and metadata via YouTube Data API</li>
+  </ul>
+
+
+  <h2>3. Chunking</h2>
+  <ul>
+    <li>We use <strong>Markdown / structure-aware chunking</strong> — split by headings and sections first.</li>
+    <li><strong>Why:</strong> avoids random mid-sentence cuts and keeps document structure (related text stays under its heading).</li>
+    <li>If a section or paragraph is still too large, we split it further and add <strong>overlap</strong> between those pieces.</li>
+    <li><strong>Why overlap:</strong> so a sentence that crosses a split boundary is not cut in half and lost.</li>
+    <li>If a section is too small, we merge it with the section above so chunks stay useful for search.</li>
+  </ul>
+
+  <h2>4. Embeddings</h2>
+  <ol>
+    <li><strong>What is an embedding:</strong> a vector that represents the meaning of a text.</li>
+    <li><strong>What we do:</strong> we convert each text chunk into an embedding and save it in the vector DB with metadata.</li>
+    <li><strong>Model:</strong> <code>text-embedding-3-small</code>.</li>
+  </ol>
+
+
+  <h2>5. Retrieval</h2>
+  <ul>
+    <li><strong>What happens:</strong> for a user question, we retrieve the most similar knowledge chunks from the vector DB.</li>
+    <li><strong>How:</strong> embed the question with the same model → Qdrant runs a <strong>similarity search</strong> between the question vector and the stored chunk vectors → returns the closest chunks.</li>
+    <li><strong>Metadata filtering:</strong> we also filter by metadata (e.g. <code>bot_id</code>) so search only looks at the right subset of chunks.</li>
+    <li><strong>Qdrant search details:</strong>
+    <ul>
+      <li><strong>Cosine similarity</strong> = How we measure similarity.</li>
+      <li>It measures the angle between two vectors.</li>
+      <li>Smaller angle = more similar = higher score.</li>
+      <li><strong>ANN</strong> = A faster way to find similar vectors.</li>
+      <li>Instead of comparing the question with every chunk, it searches for the closest matches approximately.</li>
+      <li>This saves time when you have millions of chunks.</li>
+      <li><strong>HNSW</strong> = The algorithm Qdrant uses for ANN.</li>
+      <li>It organizes vectors into a graph.</li>
+      <li>It moves through connected vectors, using cosine similarity to find promising neighbours.</li>
+      <li>It returns the top-K closest matches.</li>
+    </ul>
+  </ul>
+
+  <h2>6. Prompt construction</h2>
+  <ul>
+    <li>Prompt structure:
+      <ul>
+        <li><strong>System prompt:</strong> instructions, rules</li>
+        <li><strong>User prompt:</strong> question, history, context</li>
+      </ul>
+    </li>
+    <li><strong>Temperature:</strong> regulates the randomness of the model's output.</li>
+    <li><strong>Context window:</strong> total tokens a model can process at once.</li>
+  </ul>
+
+  <div class="note">
+    Each user question and bot answer is saved in the database. For the next turn, we load recent messages from that store and add them to the prompt as chat history.
+  </div>
+
+  <h2>7. LLM vs SLM</h2>
+  <p>Both predict the next token from context. The difference is size and role.</p>
+  <ul>
+    <li><strong>LLM (Large Language Model):</strong> bigger model. Better at reasoning and full answers. Usually slower and more expensive.</li>
+    <li><strong>SLM (Small Language Model):</strong> smaller model. Faster and cheaper. Good for simple jobs like routing, classification, or short replies.</li>
+    <li>In practice we often use both: an SLM handles the easy decision, then an LLM answers only when needed.</li>
+  </ul>
+
+
+  <h2>8. Shared infrastructure</h2>
+
+  <h3>1. PostgreSQL</h3>
+  <ul>
+    <li><strong>What it is:</strong> A relational database to store application data.</li>
+    <li><strong>How it works:</strong> Install the Postgres server → create a database.</li>
+    <li><strong>How we connect:</strong> We use <strong>SQLAlchemy</strong> — a Python library that opens a connection to Postgres and lets the backend read and write tables in code. DB credentials come from <code>DATABASE_URL</code> in the env: server name, database name, and password.</li>
+  </ul>
+
+  <h3>2. Qdrant</h3>
+  <ul>
+    <li><strong>What it is:</strong> A vector database built to store and search embedding vectors.
+    </li>
+    <li><strong>Why we use it:</strong> Vector search finds related knowledge chunks for RAG quickly.</li>
+    <li><strong>How it works:</strong> Install Qdrant server (usually in Docker). Dashboard URL: <code>http://localhost:6333/dashboard</code>.</li>
+    <li><strong>How we connect:</strong> We use <strong>qdrant-client</strong> — a Python library that opens a connection to Qdrant and lets the backend save and search vectors. Server location comes from <code>QDRANT_URL</code> in the env. Vectors + metadata go into a <strong>collection</strong> and each stored record is a <strong>point</strong>.</li>
+  </ul>
+
+  <h3>3. Redis</h3>
+  <ul>
+    <li><strong>What it is:</strong> A fast in-memory store of key → value pairs.</li>
+    <li><strong>Why we use it:</strong> Heavy work must not run inside the main request. The API puts a small job message in Redis; a worker handles it later.</li>
+    <li><strong>How it works:</strong> Install Redis (Windows or Docker). URL may include a DB number (<code>6379/0</code>).
+
+    </li>
+    <li><strong>How we connect:</strong> <code>REDIS_URL</code> in the environment. Backend enqueues:
+      <ul>
+        <li><strong>key</strong> — task id</li>
+        <li><strong>value</strong> — <code>{ "task": "function_name", "args": [values] }</code></li>
+      </ul>
+    
+    </li>
+  </ul>
+
+  <h3>4. Celery</h3>
+  <ul>
+    <li><strong>What it is:</strong> A background worker process, separate from the main server process.</li>
+    <li><strong>Why we use it:</strong> Picks up Redis job messages and runs the funtion in a seperate process.</li>
+    <li><strong>How it works:</strong> Install Celery → start a worker. The worker does not take requests like a web server, it pulls job messages from Redis (the connected broker), runs the Python tasks, and can write results back. Optional Flower UI for monitoring.</li>
+    <li><strong>How we connect:</strong> Configured in <code>celery_app.py</code> with <code>REDIS_URL</code> as broker. Flow: backend → Redis job message → Celery worker → result in Redis; updates in Postgres.</li>
+  </ul>
+
+
+
+
+  <h2>9. Flow: Data upload</h2>
+  <ol>
+    <li><strong>Upload</strong>
+      <ul>
+        <li>Save the original file under <code>UPLOAD_DIR</code> (local or S3).</li>
+        <li>Create a files row with status <code>Extracting</code>.</li>
+        <li>Queue Celery part1.</li>
+      </ul>
+    </li>
+    <li><strong>Celery part1 — extract</strong>
+      <ul>
+        <li>Convert the file to markdown.</li>
+        <li>Write the extracted text under <code>UPLOAD_DIR</code> as <code>.md</code>.</li>
+        <li>Update status to <code>Extracted</code> or <code>Failed</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Train</strong>
+      <ul>
+        <li>Mark files for embedding.</li>
+        <li>Queue Celery part2.</li>
+        <li>Status → <code>Embedding</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Celery part2 — chunk + embed</strong>
+      <ul>
+        <li>Chunk the text.</li>
+        <li>Embed each chunk.</li>
+        <li>Save vectors + metadata in Qdrant.</li>
+        <li>Delete old points for that file.</li>
+        <li>Status → <code>Success</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Bot ready</strong>
+      <ul>
+        <li>When no files are still Extracting / Extracted / Embedding, the bot becomes Active.</li>
+      </ul>
+    </li>
+    <li><strong>Edit</strong>
+      <ul>
+        <li>Save changes to <code>pending_text</code> (store the edited text in the database).</li>
+        <li>Status back to <code>Extracted</code>.</li>
+        <li>Train again to re-embed.</li>
+      </ul>
+    </li>
+    <li><strong>Delete</strong>
+      <ul>
+        <li>Remove the DB row.</li>
+        <li>Remove archive / text files.</li>
+        <li>Remove Qdrant points.</li>
+      </ul>
+    </li>
+  </ol>
+  <p class="small"><strong>Statuses:</strong> Extracting → Extracted → Embedding → Success (or Failed).</p>
+
+
+  <h2>10. Flow: RAG chat</h2>
+  <ol>
+    <li><strong>Get bot_id</strong>
+      <ul>
+        <li><strong>Dashboard:</strong> user picks a bot, client sends <code>bot_id</code> + <code>user_id</code>.</li>
+        <li><strong>Widget:</strong> <code>Authorization: Bot &lt;slug&gt;</code> → look up active <code>BotSlug</code> → <code>bot_id</code>.</li>
+        <li>On widget, <code>user_id</code> is the bot owner, not the website visitor.</li>
+      </ul>
+    </li>
+    <li><strong>Start chat</strong>
+      <ul>
+        <li>Create an <code>Interaction</code> (bot_id, user_id, optional session_id).</li>
+        <li>Widget returns a tokenized <code>interaction_id</code> (not the raw DB id).</li>
+        <li>Later calls use <code>interaction_id</code>; bot/user are read from the Interaction row.</li>
+        <li><code>session_id</code> identifies the browser/visitor for analytics (often in localStorage).</li>
+      </ul>
+    </li>
+    <li><strong>Send message + save user question</strong>
+      <ul>
+        <li>Load the interaction → get <code>bot_id</code> / <code>user_id</code>.</li>
+        <li>Save the user message in <code>chat_messages</code> (kept even if AI fails later).</li>
+      </ul>
+    </li>
+    <li><strong>Retrieve once</strong>
+      <ul>
+        <li>Connect to Qdrant.</li>
+        <li>Embed the question with the same embedding model as the indexed docs.</li>
+        <li>History is not included in the vector search, only the user question.</li>
+        <li>Search <code>unified_vector_store</code> with filters: <code>user_id</code>, <code>bot_id</code>, <code>embedding_model</code>.</li>
+        <li>Return the top 5 closest chunks with scores.</li>
+        <li>If the top 1 is a CSV chunk → leave RAG and use the CSV agent path.</li>
+        <li>Else pass <code>similar_docs</code> into generate response function.</li>
+      </ul>
+    </li>
+    <li><strong>generate_response</strong>
+      <ul>
+        <li>Early exit for greeting / farewell (no LLM).</li>
+        <li>If the bot is agentic, intent may divert to actions; else continue RAG.</li>
+        <li>Load chat history from <code>chat_messages</code> for this interaction.</li>
+        <li>Pass <code>similar_docs</code> as context.</li>
+      </ul>
+    </li>
+    <li><strong>Model, save, return</strong>
+      <ul>
+        <li><code>LLMManager</code> picks model, wait for the full reply (non-streaming).</li>
+        <li>Clean the response from thinking tags and flags (e.g. <code>not_answered</code>).</li>
+        <li>Add sources if <code>show_sources</code> is on.</li>
+        <li>Save the bot message in <code>chat_messages</code>.</li>
+        <li>Run analytics in the background; return JSON to the client.</li>
+      </ul>
+    </li>
+  </ol>
+
+
+  <footer>RAG architecture notes</footer>
+</article>
+</main>
+</body>
+</html>

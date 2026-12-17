@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS CloudFront</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 130px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .small { color: var(--muted); font-size: 13px; }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS CloudFront</h1>
+  <p class="intro">Notes on hosting a static frontend with Amazon S3 and delivering it through CloudFront.</p>
+
+  <h2>1. What are we building?</h2>
+  <ul>
+    <li>We host the frontend as <strong>static files</strong> (HTML, CSS, JS, images) in S3. 
+    <li>Serve them to users through CloudFront.</li>
+    <li>The backend stays separate. 
+    <li>CloudFront delivers the website files. The browser then runs them and calls the API (backend) on its own.</li>
+  </ul>
+
+  <h2>2. What is Amazon S3?</h2>
+  <ul>
+    <li><strong>Amazon S3 (Simple Storage Service)</strong> is object storage. 
+    <li>We store files (objects) inside a named container called a <strong>bucket</strong>.</li>
+    <li>Buckets are <strong>private by default</strong>, to access them we need AWS credentials.</li>
+  </ul>
+
+  <h2>3. What is CloudFront?</h2>
+  <ul>
+    <li><strong>Amazon CloudFront</strong> is a <strong>CDN (Content Delivery Network)</strong>.</li>
+    <li>It lowers latency by serving files from an edge location close to the user.</li>
+    <li>An <strong>edge location</strong> is a CloudFront data center close to users.</li>
+    <li>It caches copies at the edge so every request does not need to go back to origin.</li>
+    <li>Cloudfront gives users a public URL that uses HTTPS <code>https://d123.cloudfront.net.</code>.</li>
+    <li><strong>HTTPS</strong> makes the traffic between browser and CloudFront secure (encrypted).</li>
+  </ul>
+
+  <h2>4. Cloudfront request flow</h2>
+  <ol>
+    <li>Browser requests a file from the CloudFront domain (URL).</li>
+    <li>CloudFront checks its cache.</li>
+    <li>If cache hit, CloudFront returns the file from the edge.</li>
+    <li>If cache miss, CloudFront fetches the file from the origin, caches it, and returns it.</li>
+  </ol>
+  <ul>
+    <li>After updating content in the origin, CloudFront may still serve the old cached copy until the cache TTL expires.</li>
+    <li>We can also create an <strong>invalidation</strong> for that path (<code>/index.html</code> or <code>/*</code>).</li>
+    <li>Invalidation tells CloudFront to drop the cached copy and fetch fresh from the origin on the next request.</li>
+  </ul>
+
+
+  <h2>5. CloudFront distribution settings</h2>
+  <ul>
+    <li>A <strong>distribution</strong> is the CloudFront setup we create to deliver our content.</li>
+    <li>We configure the settings for the distribution to get a public URL.</li>
+  </ul>
+  <ul>
+    <li><strong>Origin domain:</strong> the source of the files (S3 bucket).</li>
+    <li><strong>Origin access:</strong> OAC, so CloudFront signs requests to get access to the private bucket.</li>
+    <li><strong>Default root object:</strong> <code>index.html</code>, returned when someone opens the cloudfront URL.</li>
+    <li><strong>Viewer protocol policy:</strong> redirect HTTP to HTTPS.</li>
+    <li><strong>Allowed methods:</strong> GET and HEAD, enough for a static site.</li>
+    <li><strong>Cache policy:</strong> controls how long edges keep files.</li>
+  </ul>
+
+  <h2>6. Origin and OAC</h2>
+  <ul>
+    <li>An <strong>origin</strong> is where CloudFront fetches content when it needs it. Here, our origin is the S3 bucket.</li>
+    <li>The origin (S3 bucket) is private, so CloudFront needs access to read from it.</li>
+    <li><strong>OAC (Origin Access Control)</strong> signs the origin request from CloudFront with AWS credentials (SigV4).
+    <li>This allows CloudFront to get that access.</li>
+    <li>The origin (S3 bucket) policy must also allow the CloudFront distribution to read objects.</li>
+  </ul>
+
+  <h2>7. Default root object and viewer protocol policy</h2>
+  <ul>
+    <li>When a visitor opens the distribution root URL <code>https://d123456.cloudfront.net/</code>.
+    <li>The request does not name a file.</li>
+    <li>Setting the default root object to <code>index.html</code> tells CloudFront which object to return for the root URL.</li>
+  </ul>
+  <ul>
+    <li>A viewer is the client (usually a browser) connecting to CloudFront.</li>
+    <li>The <strong>viewer protocol policy</strong> controls whether that connection can use HTTP or HTTPS.</li>
+  </ul>
+
+  <h2>8. S3 bucket setup</h2>
+  <ul>
+    <li>Create a bucket with a globally unique name.</li>
+    <li>Keep <strong>Block all public access</strong> enabled.</li>
+    <li>Upload the static build files to the bucket root.</li>
+    <li>After creating the CloudFront distribution, paste the generated <strong>bucket policy</strong> so that distribution can read objects.</li>
+  </ul>
+
+  <h2>9. Connecting frontend to backend and CORS</h2>
+  <ul>
+    <li>Set the API base URL in frontend code to the backend endpoint.</li>
+    <li><strong>CORS</strong> stands for Cross-Origin Resource Sharing.</li>
+    <li>It decides which origin should the backend allow.</li>
+    <li>A web <strong>origin</strong> is the combination of:
+      <ul>
+        <li>protocol (HTTP or HTTPS)</li>
+        <li>hostname (domain name or IP address)</li>
+        <li>port</li>
+      </ul>
+    </li>
+    <li>When JavaScript loaded from the CloudFront website calls the backend from browser. 
+    <li>The browser sends an <code>Origin</code> request header containing the frontend page's origin.</li>
+    <li>The backend must allow that frontend origin <code>https://d123456.cloudfront.net</code>.</li>
+  </ul>
+
+  <footer>AWS CloudFront fundamentals</footer>
+</article>
+</main>
+</body>
+</html>

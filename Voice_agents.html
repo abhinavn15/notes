@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice agents</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-size: 16px; margin: 16px 0 6px; }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 110px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important, .success {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .vflow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      margin: 16px 0 8px;
+      max-width: 560px;
+    }
+    .vflow .step {
+      background: #fff;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .vflow .step strong { display: block; margin-bottom: 2px; }
+    .vflow .step small { color: var(--muted); }
+    .vflow .varrow {
+      text-align: center;
+      color: #8292a8;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.2;
+      padding: 2px 0;
+    }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>Voice agents</h1>
+  <p class="intro">Notes on Voice agents.</p>
+
+  <h2>1. What problem does voice solve?</h2>
+  <ul>
+    <li>Many customers prefer a phone call or callback over typing in a chatbot.</li>
+  </ul>
+
+  <h2>2. Three layers in a voice agent</h2>
+  <ul>
+    <li><strong>Knowledge base (Evolra)</strong> — provides data and actions to the voice service.</li>
+    <li><strong>Voice service (Vapi)</strong> — manages and drives the live call.</li>
+    <li><strong>Call provider (Twilio)</strong> — provides phone numbers. Places and receives calls.</li>
+
+
+  </ul>
+
+
+  <h2>3. Knowledge base (Evolra)</h2>
+  <ul>
+    <li>Evolra provides data and actions to the voice service using the <strong>Evolra Voice MCP</strong> server.</li>
+    <li>Evolra starts an MCP server in <code>evolra_voice_server.py</code> for voice, using <strong>FastMCP</strong> and <strong>SSE</strong>.</li>
+    <li><strong>SSE</strong> (Server-Sent Events): a long-lived HTTP connection. Important for voice because the call has many turns, voice service keeps one MCP session open and can list/call tools repeatedly, instead of starting a new request session for every spoken question.</li>
+    <li>In the MCP server we define tools with <code>@mcp.tool()</code>, wrapping the Evolra functions that generate responses and run actions.</li>
+    <li><strong>How the MCP connection works:</strong>
+      <ul>
+        <li>The MCP server has an <code>/sse</code> endpoint (SSE). The voice service calls it to start a session.</li>
+        <li>It sends the API key; Evolra checks the key and returns a <strong>messages endpoint</strong> for that session.</li>
+        <li>The voice service then uses that messages endpoint to talk to MCP.</li>
+        <li>MCP is not like normal REST (no separate API endpoint per tool). Requests use MCP methods in the body:
+          <ul>
+            <li><code>tools/list</code> — list tools</li>
+            <li><code>tools/call</code> — call a tool; params include tool name and arguments</li>
+          </ul>
+        </li>
+        <li><strong>Example</strong> — messages endpoint for a session:
+          <pre style="background:#f0f3f7;padding:12px 14px;border-radius:8px;overflow:auto;font:13px/1.45 Consolas,monospace;margin:8px 0;">POST https://example.com/messages/?session_id=abc123
+# Body:
+# List tools
+{
+  "method": "tools/list",
+  "params": {}
+}
+# Call a tool
+{
+  "method": "tools/call",
+  "params": {
+    "name": "weather",
+    "arguments": {
+      "city": "Kochi"
+    }
+  }
+}</pre>
+        </li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>4. Voice service (Vapi)</h2>
+  <ul>
+    <li><strong>Phone Number ID</strong> — which number to call from (Twilio number connected in Vapi).</li>
+    <li><strong>Assistant ID</strong> — which Vapi voice config to use on the call (prompts, tools, models).</li>
+    <li><strong>Configure Vapi</strong> with Evolra Voice MCP: <code>/sse</code> endpoint + API key, so it can connect for tools.</li>
+    <li><strong>Start call</strong> — Evolra passes customer number, bot id, Phone Number ID, and Assistant ID to Vapi, Vapi starts the call.</li>
+    <li><strong>STT</strong> — Vapi converts caller voice → text.</li>
+    <li><strong>MCP session</strong> — Vapi calls Evolra <code>/sse</code>, starts a session, and lists tools (<code>tools/list</code>).</li>
+    <li><strong>Vapi LLM</strong> — gets the tools + the spoken text.</li>
+    <li><strong>Tool calling</strong> — LLM picks a tool, Vapi calls MCP (<code>tools/call</code>) with tool name + arguments.</li>
+    <li><strong>Evolra responds</strong> with JSON <code>answer</code>.</li>
+    <li><strong>TTS</strong> — Vapi converts that text → speech and plays it to the caller.</li>
+  </ul>
+
+
+  <h2>5. Call provider (Twilio)</h2>
+  <ul>
+    <li>Twilio provides real phone numbers and the phone network (PSTN).</li>
+    <li>Vapi uses the Twilio-backed number to place or receive the call.</li>
+    <li><strong>Setup:</strong> buy a Twilio number → connect it in Vapi → Vapi gives a Phone Number ID → save that ID (and Assistant ID) on the bot in Evolra.</li>
+  </ul>
+
+
+
+
+  <h2>6. Flow: Voice agent</h2>
+  <p>Customer submits a website form, gets a call, and schedules a meeting on the phone.</p>
+  <ol>
+    <li><strong>One-time setup</strong>
+      <ul>
+        <li><strong>In Vapi:</strong>
+          <ul>
+            <li>Connect the Twilio phone number (so Vapi can dial/receive on it).</li>
+            <li>Create an outbound assistant (voice config → gives Assistant ID).</li>
+            <li>On that assistant, set Evolra Voice MCP <code>/sse</code> URL + API key (live tools during the call).</li>
+            <li>Add Evolra’s webhook URL <code>/vapi/webhook</code> in Vapi Server URL, used for the end-of-call report.</li>
+          </ul>
+        </li>
+        <li><strong>In Evolra:</strong>
+          <ul>
+            <li>Save Phone Number ID and Assistant ID on the bot (<code>bot_vapi_voice_config</code>).</li>
+            <li>Enable agentic mode.</li>
+            <li>Enable outbound calling for that bot.</li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li><strong>Form submit</strong>
+      <ul>
+        <li>Website form <code>evolra-outbound.js</code> collects phone, name, email, consent.</li>
+        <li>POST to Evolra with <code>Authorization: Bot &lt;slug&gt;</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Evolra → Vapi dial</strong>
+      <ul>
+        <li>Validate voice config (enabled, Assistant ID, Phone Number ID, consent).</li>
+        <li>POST to Vapi with customer number, Assistant ID, Phone Number ID.</li>
+        <li>Also send <code>botId</code> (and name/email) in the Vapi call body so tools hit the right bot.</li>
+      </ul>
+    </li>
+    <li><strong>Live call</strong>
+      <ul>
+        <li>Vapi dials via Twilio; speaks first message (TTS).</li>
+        <li>Customer speaks → Vapi STT → text.</li>
+      </ul>
+    </li>
+    <li><strong>MCP — process message</strong>
+      <ul>
+        <li>Vapi connects to Evolra Voice MCP, starts a session, and lists tools.</li>
+        <li>Vapi’s LLM gets the caller’s text + tools (and <code>botId</code>) and picks the tool <code>evolra_process_message</code>.</li>
+        <li>Evolra maps that tool name to its <strong>functions</strong> and runs them: <code>process_message_for_voice</code> then <code>generate_response</code>.</li>
+        <li>If the user wants to schedule a meet, Evolra returns response and which tool to call next <code>evolra_schedule_meeting</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Collect meeting fields</strong>
+      <ul>
+        <li>Vapi confirms email / date / time with user.</li>
+      </ul>
+    </li>
+    <li><strong>MCP — schedule meeting</strong>
+      <ul>
+        <li>Vapi calls <code>evolra_schedule_meeting</code> with structured args.</li>
+        <li>Evolra validates hours/slot and runs schedule_meeting function.</li>
+        <li>If slot busy → return available slots; Vapi asks again and recalls the tool.</li>
+        <li>TTS confirms; strip long links from speech.</li>
+      </ul>
+    </li>
+    <li><strong>Call ends</strong>
+      <ul>
+        <li>Vapi sends <code>end-of-call-report</code> to Evolra <code>/vapi/webhook</code>.</li>
+        <li>Save call log: duration, cost, summary, transcript, recording.</li>
+      </ul>
+    </li>
+  </ol>
+
+
+
+  <footer>Voice agents notes</footer>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My notes</title>
+  <style>
+    :root {
+      --ink: #1d2b3e;
+      --muted: #607086;
+      --line: #d7e2ef;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font: 15px/1.6 "Segoe UI", Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, #e8f0fb 0, transparent 42%),
+        radial-gradient(circle at 90% 8%, #eef6f1 0, transparent 36%),
+        #f3f6fa;
+    }
+    main {
+      max-width: 980px;
+      margin: 40px auto;
+      padding: 0 20px 48px;
+    }
+    article {
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 36px 40px 40px;
+      box-shadow: 0 18px 40px rgba(28, 48, 76, .08);
+    }
+    h1 {
+      margin: 0 0 26px;
+      font-size: 32px;
+      letter-spacing: -.6px;
+      font-weight: 700;
+    }
+    h1::after {
+      content: "";
+      display: block;
+      width: 52px;
+      height: 4px;
+      margin-top: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2457a6, #6ea0e4);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 84px;
+      padding: 18px 42px 18px 20px;
+      border: 1px solid #d3deec;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff 0%, #f8fbff 100%);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 650;
+      letter-spacing: -.1px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 16px;
+      bottom: 16px;
+      width: 4px;
+      border-radius: 0 6px 6px 0;
+      background: #c5d6ee;
+      transition: background .18s ease;
+    }
+    .card::after {
+      content: "→";
+      position: absolute;
+      right: 16px;
+      color: #9aadc6;
+      font-weight: 700;
+      transition: transform .18s ease, color .18s ease;
+    }
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-2px);
+      border-color: #9bb5d6;
+      background: var(--blue-soft);
+      color: var(--blue);
+      box-shadow: 0 10px 22px rgba(36, 87, 166, .12);
+      outline: none;
+    }
+    .card:hover::before,
+    .card:focus-visible::before {
+      background: var(--blue);
+    }
+    .card:hover::after,
+    .card:focus-visible::after {
+      color: var(--blue);
+      transform: translateX(2px);
+    }
+    @media (max-width: 640px) {
+      article { padding: 26px 18px 28px; }
+      h1 { font-size: 28px; }
+      .card { min-height: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <h1>My notes</h1>
+      <div class="grid">
+        <a class="card" href="AI_agents.html">AI agents</a>
+        <a class="card" href="AWS_Cloudfront.html">AWS Cloudfront</a>
+        <a class="card" href="AWS_EC2.html">AWS EC2</a>
+        <a class="card" href="AWS_ECS.html">AWS ECS</a>
+        <a class="card" href="AWS_Lambda.html">AWS Lambda</a>
+        <a class="card" href="AWS_Load_Balancer.html">AWS Load Balancer</a>
+        <a class="card" href="AWS_S3.html">AWS S3</a>
+        <a class="card" href="DB_Agent.html">DB Agent</a>
+        <a class="card" href="DNS.html">DNS</a>
+        <a class="card" href="RAG.html">RAG</a>
+        <a class="card" href="Voice_agents.html">Voice agents</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

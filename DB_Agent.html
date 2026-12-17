@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DB Agent</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    pre {
+      background: #14212b;
+      color: #e9f2f4;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font: .88em/1.5 Consolas, monospace;
+      margin: 12px 0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 100px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>DB Agent</h1>
+  <p class="intro">Notes on building a DB agent.</p>
+
+  <h2>1. Why a DB agent?</h2>
+  <ul>
+    <li>A knowledge chatbot answers from documents, not from live database data.</li>
+    <li>Live questions need current DB values.</li>
+    <li>Putting DB exports into the knowledge base goes stale quickly.</li>
+    <li>Giving the chatbot direct database credentials is risky.</li>
+  </ul>
+
+
+  <h2>2. What is an agent?</h2>
+  <ul>
+    <li>An agent understands a goal, chooses an action, uses a tool, and returns an answer.</li>
+    <li><strong>Reasoning:</strong> the LLM understands the question and chooses the right tool/plan.</li>
+    <li><strong>Tool:</strong> a function our code can run (here, the protected DB-query API).</li>
+    <li><strong>Rules:</strong> instructions for the LLM, plus coded safety checks.</li>
+    <li>An LLM only returns text; an agent uses tools and safety checks, then returns an answer.</li>
+    <li>The LLM does not run the tool, it returns the tool name; our code executes it safely.</li>
+  </ul>
+
+
+  <h2>3. The full flow</h2>
+  <div class="flow" aria-label="Database agent flow">
+    <div class="node"><strong>User asks</strong></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Classify</strong><small>Intent</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Route</strong><small>DB agent</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Schema</strong><small>Load context</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Plan SQL</strong></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Run safely</strong></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Format</strong><small>Answer</small></div>
+  </div>
+
+
+  <h2>4. Prepare the bot</h2>
+  <ol>
+    <li>Enable agent mode: <code>bot.is_agentic = true</code></li>
+    <li>Assign the DB skill (<code>execution_key: db_agent</code>)</li>
+    <li>Store the DB API base URL and API key for that bot</li>
+    <li>Upload schema data (tables, columns, types, links)</li>
+  </ol>
+
+
+  <h2>5. Classify intent</h2>
+  <ul>
+    <li><strong>Intent</strong> = route the message to the correct skill (action) or RAG.</li>
+    <li>Classifier gets: current message, recent history, enabled skills only.</li>
+    <li>Each skill includes: description, tools, examples, and rules.</li>
+  </ul>
+
+  <pre><code>{
+  "intent_type": "action",
+  "action_name": "db_agent",
+  "confidence": 0.97,
+  "reasoning": "The user asked for a current count."
+}</code></pre>
+  <p>Return JSON so code can validate known fields. If the model invents an unavailable skill, the parser rejects it.</p>
+
+  <h2>6. Tool calling</h2>
+  <ul>
+    <li>The classifier chooses a skill name (tool).</li>
+    <li>The router maps that tool name to a function.</li>
+    <li>Explicit mapping stops the code from executing arbitrary functions.</li>
+    <li>Classification failure falls back to RAG so the chat stays usable.</li>
+  </ul>
+  <pre><code>ACTION_RESPONSE_BUILDERS = {
+    "schedule_meeting": build_schedule_meeting_response,
+    "raise_ticket": build_raise_ticket_response,
+    "email_escalation": build_escalate_to_team_response,
+    "db_agent": build_db_agent_response,
+}</code></pre>
+
+  <h2>7. Schema data</h2>
+  <ul>
+    <li>A model needs a <strong>schema</strong> to write SQL: tables, columns, types, relationships.</li>
+    <li>Search the bot schema filtered by bot id and content type <code>db_schema</code>.</li>
+    <li>Pass the whole schema chunks to the SQL planner.</li>
+    <li>Use Claude prompt caching, the schema prompt stays the same on each request.</li>
+  </ul>
+
+  <h2>8. SQL planner</h2>
+  <p>LLM output example:</p>
+  <pre><code>{
+  "can_answer": true,
+  "sql": "SELECT COUNT(1) AS design_count FROM design WHERE status = 'final_review'",
+  "answer_template": "There are {design_count} designs in final review.",
+  "cannot_answer_message": null
+}</code></pre>
+<p>Rules:</p>
+  <ul>
+    <li>Exactly one PostgreSQL <code>SELECT</code>, no other statements including SELECT *.</li>
+    <li>Use only tables, columns, and links from the schema.</li>
+    <li>If schema is not enough → <code>can_answer: false</code> (don’t guess).</li>
+    <li><strong>Answer template:</strong> placeholders like <code>{output_value}</code> filled from aliases, no second model call.</li>
+  </ul>
+
+
+  <h2>9. Safe DB API call</h2>
+  <ul>
+    <li>Prompt rules help, but are not a security boundary so validate SQL in code.</li>
+    <li><strong>Planner rules:</strong> guide the model to read-only SQL.</li>
+    <li><strong>API validation:</strong> require API key; one <code>SELECT</code> only; reject mutations, <code>SELECT *</code>, and sensitive names.</li>
+    <li><strong>DB limits:</strong> read-only transaction, timeout, row limit, restricted DB account.</li>
+  </ul>
+
+  <h2>10. Handle follow-ups</h2>
+  <ul>
+    <li>Pass history to the classifier and SQL planner.</li>
+  </ul>
+
+
+  <footer>DB agent</footer>
+</article>
+</main>
+</body>
+</html>

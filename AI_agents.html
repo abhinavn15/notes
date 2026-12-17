@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI agents</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-size: 16px; margin: 16px 0 6px; }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 110px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important, .success {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .vflow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      margin: 16px 0 8px;
+      max-width: 560px;
+    }
+    .vflow .step {
+      background: #fff;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .vflow .step strong { display: block; margin-bottom: 2px; }
+    .vflow .step small { color: var(--muted); }
+    .vflow .varrow {
+      text-align: center;
+      color: #8292a8;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.2;
+      padding: 2px 0;
+    }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AI agents</h1>
+  <p class="intro">Notes on the AI agents architecture.</p>
+
+  <h2>1. What is an agent?</h2>
+  <ul>
+    <li>An <strong>AI Agent</strong> is an AI system that can understand a user's request, decide what needs to be done, and take action using external tools to achieve a goal.</li>
+    <li>The main difference between a normal chatbot and an AI agent is that a chatbot mainly provides information, whereas an agent can also perform tasks.</li>
+    <li>A <strong>tool</strong> is a logical name for a function the agent can call — that function may be a direct API call or an MCP call.</li>
+  </ul>
+
+  <h2>2. RAG vs agent</h2>
+  <p>User asks: <strong>“What is the temperature in Kochi?”</strong></p>
+  <ul>
+    <li><strong>RAG:</strong> search the knowledge base for a document that mentions Kochi’s temperature. If that live fact is not in the trained docs (or is outdated), the bot cannot give a current answer.</li>
+    <li><strong>Agent:</strong> decide a weather tool is needed → call an external weather API for Kochi → return the live temperature.</li>
+  </ul>
+
+  <h2>3. Basic agent flow</h2>
+  <ol>
+    <li><strong>Intent</strong>
+      <ul>
+        <li>Is this a RAG-based question, or an action that requires a tool?</li>
+      </ul>
+    </li>
+    <li><strong>Skill check</strong>
+      <ul>
+        <li>Load the bot’s enabled skills from the DB.</li>
+        <li>Provide the LLM with <strong>skill definitions</strong> and <strong>rules</strong>.</li>
+        <li>The LLM picks which skill best fits the user’s request (or falls back to RAG).</li>
+      </ul>
+    </li>
+    <li><strong>Tool check</strong>
+      <ul>
+        <li>Load all tools under the chosen skill from the DB, or through MCP (pull the tool list from the MCP server).</li>
+        <li>Provide the LLM with those <strong>tools</strong> (name, description) and <strong>rules</strong> (scope / what is allowed or not).</li>
+        <li>The LLM picks the best tool name for the request (or out of scope if none fit).</li>
+      </ul>
+    </li>
+    <li><strong>Collect fields and validate</strong>
+      <ul>
+        <li>Gather inputs for the tool (funtion) call and validate them.</li>
+      </ul>
+    </li>
+    <li><strong>Execute once</strong>
+      <ul>
+        <li><strong>Call the tool:</strong>
+          <ul>
+            <li>The LLM decides the tool (returns a tool name).</li>
+            <li>The backend takes that name, looks it up in the DB, and maps it to the real function whose logical name is that tool.</li>
+            <li>Then it runs that function with the collected arguments.</li>
+          </ul>
+        </li>
+        <li>The function may call an external API directly, or go through MCP.</li>
+        <li>Return the result to the user and save it.</li>
+      </ul>
+    </li>
+  </ol>
+
+
+
+  <h2>4. What is MCP?</h2>
+  <ul>
+    <li><strong>What is MCP:</strong> Model Context Protocol — a standard way for agents to call external tools.</li>
+    <li><strong>Why we have it:</strong>
+      <ul>
+        <li>To run a function of an external server, you normally write code that calls that API and passes inputs.</li>
+        <li>Doing that for every tool means implementing many APIs in your own server, complex and messy.</li>
+        <li>MCP makes this easier: the external system runs an <strong>MCP server</strong> that already wraps its functions as tools.</li>
+      </ul>
+    </li>
+    <li><strong>How it works:</strong>
+      <ul>
+        <li>Connect to the MCP server endpoint.</li>
+        <li>Pull the tools: tool name, definition, and required inputs.</li>
+        <li>Pass those tools to the LLM so it can decide which tool to use.</li>
+        <li>Execute: 
+          <ul>
+            <li>Call the MCP server with the chosen tool name + inputs.</li>
+            <li>MCP maps the tool name to a function in its registry and runs that function on the external server.</li>
+            <li>The result comes back to the agent.</li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+  <div class="note">
+    Without MCP, your app owns every vendor API. With MCP, the external server owns the APIs; your agent only calls tools by name.
+  </div>
+
+  <h2>5. CSV agent</h2>
+  <p><strong>Why we need it:</strong> LLMs perform poorly on large data like CSVs when asked to run calculations. Approach: </p>
+  <ol>
+    <li><strong>Upload</strong> — store the CSV file; embed one <strong>summary</strong> chunk (columns, types, row count, samples rows).</li>
+    <li><strong>Ask</strong> — normal vector search. If the <strong>first</strong> hit is that CSV summary chunk → CSV path; else stay on RAG.</li>
+    <li><strong>Load</strong> — read the full CSV from storage into a dataframe.</li>
+    <li><strong>Generate code</strong> — LLM generates Pandas code on <code>df</code>; final answer in <code>result</code> with placeholder.</li>
+    <li><strong>Validate</strong> — parse the code into an <strong>AST</strong> (Abstract Syntax Tree) to block dangerous operations (server safety).</li>
+    <li><strong>Run</strong> — execute the code in a sandbox (restricted env) and return the result.</li>
+    <li><strong>On failure</strong> — fall back to normal RAG.</li>
+  </ol>
+
+  <h2>6. Flow: Agentic chat</h2>
+  <ol>
+    <li><strong>Setup</strong>
+      <ul>
+        <li>Bot has <code>is_agentic = true</code>.</li>
+        <li>One bot → many <strong>skills</strong> (categories). One skill → many <strong>tools</strong> (real actions).</li>
+        <li>Each tool has a name, description, and maps to a handler (funtion) via <code>tool_execution_key</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Agentic bot check</strong>
+      <ul>
+        <li>If <code>is_agentic</code> → continue agent routing.</li>
+        <li>Else → normal RAG.</li>
+      </ul>
+    </li>
+    <li><strong>LLM #1 — intent classification</strong>
+      <ul>
+        <li>Load this bot’s enabled skills (name + definition).</li>
+        <li>Ask the LLM which skill matches the question.</li>
+        <li>Or exit to RAG if it is a normal knowledge question.</li>
+      </ul>
+    </li>
+    <li><strong>LLM #2 — tool selection</strong>
+      <ul>
+        <li>Load all tools under the chosen skill (from DB, or through MCP).</li>
+        <li>Provide tool names, descriptions, and rules/scope to the LLM.</li>
+        <li>LLM returns a tool name or out-of-scope message.</li>
+      </ul>
+    </li>
+    <li><strong>Map tool → handler</strong>
+      <ul>
+        <li>Take the tool name from the LLM.</li>
+        <li>Look it up in the DB (<code>skill_tools</code>) → <code>tool_execution_key</code>.</li>
+        <li>Use the execution key, map it in the handler registry, and find the Python function (do not run the action yet).</li>
+      </ul>
+    </li>
+    <li><strong>Collect fields and validate</strong>
+      <ul>
+        <li>Ask the user for missing inputs.</li>
+        <li>Validate formats and required fields in code.</li>
+      </ul>
+    </li>
+    <li><strong>Execute the tool</strong>
+      <ul>
+        <li><strong>Direct API:</strong> handler runs the funtion (API call) itself.</li>
+        <li><strong>MCP:</strong> handler sends tool name + args to the MCP server; MCP maps the name in its registry, runs the function, talks to the vendor.</li>
+        <li>Return response to the user.</li>
+      </ul>
+    </li>
+  </ol>
+
+
+
+
+
+
+  <footer>AI agents notes</footer>
+</article>
+</main>
+</body>
+</html>

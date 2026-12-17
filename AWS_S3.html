@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS S3</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    pre {
+      background: #14212b;
+      color: #e9f2f4;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font: .88em/1.5 Consolas, monospace;
+      margin: 12px 0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 110px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS S3</h1>
+  <p class="intro">Notes on how S3 works.</p>
+  <h2>1. What are we building?</h2>
+  <ul>
+    <li>Wiki document library.</li>
+    <li>Files in S3; metadata in the DB.</li>
+  </ul>
+
+
+  <h2>2. What happens during an upload?</h2>
+  <ol>
+    <li>Frontend sends file.</li>
+    <li>Backend creates a unique S3 key (location of the file in S3 bucket).</li>
+    <li>Uploads the file with AWS credentials using boto3 (python library for AWS).</li>
+    <li>Backend saves S3 location + metadata in the DB.</li>
+  </ol>
+
+
+  <h2>3. How does a private S3 file open?</h2>
+  <ul>
+    <li>S3 objects are private by default.</li>
+    <li>The browser has no AWS credentials, it cannot open private objects on its own.</li>
+    <li>The backend creates a short-lived <strong>presigned URL</strong> for one specific object using AWS credentials.</li>
+    <li>The presigned URL has temporary token which can access the object without exposing AWS credentials.</li>
+  </ul>
+  <div class="flow" aria-label="Presigned URL flow">
+    <div class="node"><strong>Frontend</strong><small>Ask for docs</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Backend</strong><small>Pull S3 key</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Sign</strong><small>Presigned URL</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Browser</strong><small>Open URL</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>S3</strong><small>Return file</small></div>
+  </div>
+
+  <h2>4. Why is HTML with images different?</h2>
+  <ul>
+    <li>A PDF is one file (one signed URL).</li>
+    <li>An HTML guide is a group of files: <code>index.html</code> + every image.</li>
+    <li>Browser gets signed HTML, then separately requests each image.</li>
+    <li>The HTML signature does not apply to image requests.</li>
+  </ul>
+  <div class="flow">
+    <div class="node"><strong>Signed HTML</strong><small>Loads OK</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Find imgs</strong><small>In HTML</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Request img</strong><small>No signature</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>Access denied</strong><small>Broken image</small></div>
+  </div>
+  <div class="important">
+    Images are not missing because upload failed, each image is a separate private object and needs its own permission.
+  </div>
+
+  <h2>5. Solution</h2>
+  <ul>
+    <li>Allow public <strong>read-only</strong> access to the files inside that particular S3 folder.</li>
+    <li>Browser can access those files directly without any permission.</li>
+  </ul>
+  <div class="important">
+    <strong>Trade-off:</strong> Anyone with the exact raw S3 URL can read a public object. Use only when Wiki docs are not sensitive.
+  </div>
+
+  <footer>S3 fundamentals</footer>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS Load Balancer</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 {
+      font-size: 15px;
+      margin: 18px 0 6px;
+      color: var(--ink);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 130px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    .small { color: var(--muted); font-size: 13px; }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS Load Balancer</h1>
+  <p class="intro">Notes on Application Load Balancer (ALB).</p>
+
+  <h2>1. Why do we need a load balancer?</h2>
+  <ul>
+    <li>If we run multiple copies of the application, we need one entry point that distributes requests across them.</li>
+    <li>A <strong>load balancer</strong> receives client requests and forwards them to healthy application (targets).</li>
+    <li>Clients use one DNS name (ALB). They do not need to know which copy of the application handled the request.</li>
+  </ul>
+
+  <h2>2. Types of Load Balancers</h2>
+  <ul>
+    <li><strong>Application Load Balancer (ALB)</strong> — for HTTP and HTTPS (web apps and APIs).</li>
+    <li><strong>Network Load Balancer (NLB)</strong> — for TCP/UDP traffic that needs high performance.</li>
+    <li><strong>Gateway Load Balancer (GWLB)</strong> — for network appliances like firewalls.</li>
+    </ul>
+
+  <h2>3. Request flow</h2>
+  <ol>
+    <li>The client sends a request to the ALB hostname on port 80 or 443.</li>
+    <li>The ALB receives it through its HTTP/HTTPS listener.</li>
+    <li>The listener forwards the request to the target group.</li>
+    <li>The target group has the registered targets (application copies).</li>
+    <li>The ALB picks a healthy target and sends the request.</li>
+    <li>The application responds, and the response goes back through the ALB to the client.</li>
+  </ol>
+
+  <h2>4. ALB building blocks</h2>
+
+  <h3>4.1 Scheme</h3>
+  <ul>
+    <li><strong>Internet-facing:</strong> ALB is reachable from the internet.</li>
+    <li><strong>Internal:</strong> ALB is reachable only inside the VPC / private networks.</li>
+  </ul>
+
+  <h3>4.2 Availability Zones</h3>
+  <ul>
+    <li>An <strong>Availability Zone (AZ)</strong> is an independent group of data centers inside a Region.</li>
+    <li>An AWS <strong>Region</strong> is a geographic area where AWS runs infrastructure (<code>us-east-1</code>).</li>
+    <li>Each subnet sits in exactly one AZ.</li>
+    <li>When an ALB is enabled in multiple AZs, it can keep serving if one AZ fails.</li>
+    <li>Selecting two AZs for the ALB does not by itself put targets in both AZs.</li>
+  </ul>
+
+
+  <h3>4.3 Listener</h3>
+  <ul>
+    <li>A <strong>listener</strong> has two jobs: listen for incoming requests, then take an action on them.</li>
+    <li><strong>Listen:</strong> it waits for requests on a protocol and port we configure.
+      <ul>
+        <li>HTTP on port 80</li>
+        <li>HTTPS on port 443</li>
+      </ul>
+    </li>
+    <li><strong>Take an action:</strong> it decides what to do with each request.
+      <ul>
+        <li><strong>Forward</strong> — send the request to a target group</li>
+        <li><strong>Redirect</strong> — ALB replies with a new URL (e.g. HTTP → HTTPS)</li>
+        <li><strong>Fixed response</strong> — return a set response without calling a target</li>
+      </ul>
+    </li>
+    <li>We can also add <strong>listener rules</strong> so the action depends on the host or URL path.</li>
+  </ul>
+
+  <h3>4.4 Target Group</h3>
+  <ul>
+    <li>A <strong>target group</strong> is the list of <strong>targets</strong> (destinations) the ALB can send traffic to.</li>
+    <li>Those targets are basically the <strong>copies of the application</strong>.</li>
+    <li>In a target group we configure:
+      <ul>
+        <li><strong>Target type</strong> — what kind of destination we register:
+          <ul>
+            <li><strong>Instance</strong> — EC2 instances; ALB sends traffic to the instance (via its private IP)</li>
+            <li><strong>IP</strong> — IP addresses; ALB sends traffic to the registered private IPs</li>
+            <li><strong>Lambda</strong> — a Lambda function; ALB invokes the function (no private IP)</li>
+          </ul>
+        </li>
+        <li><strong>Protocol and port</strong> — how the ALB talks to the targets; must match how the app already listens</li>
+        <li><strong>Health checks</strong> — how the ALB checks if targets are healthy</li>
+        <li><strong>Registered targets</strong> — destinations of the chosen type:
+          <ul>
+            <li>EC2 instance IDs for <strong>Instance</strong></li>
+            <li>IP addresses for <strong>IP</strong></li>
+            <li>a function ARN for <strong>Lambda</strong></li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>4.5 ALB DNS name</h3>
+  <ul>
+    <li>AWS gives the ALB a DNS name.</li>
+    <li>Clients use this hostname to reach the ALB.</li>
+    <li>The ALB’s underlying IP addresses can change, so we use the DNS name.</li>
+  </ul>
+
+  <h2>5. ALB Health check</h2>
+  <ul>
+    <li>The ALB periodically sends health-check requests to each registered target.</li>
+    <li>It uses the responses to decide if a target can receive normal traffic.</li>
+    <li>We pass a health endpoint <code>/health</code> of the application, and the ALB calls it to check if the target is healthy.</li>
+  </ul>
+
+
+  <h2>6. Security groups</h2>
+  <ul>
+    <li>A <strong>security group</strong> is a virtual firewall for a resource.</li>
+    <li><strong>Inbound rules</strong> control what request can come in.</li>
+    <li><strong>Outbound rules</strong> control what requests can go out.</li>
+    <li>We use separate security groups for the ALB and the target application.</li>
+  </ul>
+  <ul>
+    <li><strong>ALB security group:</strong>
+      <ul>
+        <li>Allow TCP 80 or 443 from the internet (<code>0.0.0.0/0</code>)</li>
+        <li>So clients can reach the ALB</li>
+      </ul>
+    </li>
+    <li><strong>Backend security group:</strong>
+      <ul>
+        <li>Allow TCP 8000 (application port) from the ALB security group</li>
+        <li>So only the ALB can reach the app, not the public internet</li>
+      </ul>
+    </li>
+  </ul>
+  <ul>
+    <li>On the target application security group, use the <strong>ALB security group</strong> as the source.</li>
+  </ul>
+
+
+  <h2>7. AWS WAF</h2>
+  <ul>
+    <li><strong>AWS WAF</strong> (Web Application Firewall) sits in front of web traffic and filters HTTP/HTTPS requests using rules.</li>
+    <li>We can attach it to an <strong>ALB</strong> or <strong>CloudFront</strong>.</li>
+    <li>A <strong>Web ACL</strong> is the WAF policy we attach, it holds the rules and a default action.</li>
+    <li>For each matching rule, WAF can:
+      <ul>
+        <li><strong>Allow</strong> — let the request through</li>
+        <li><strong>Block</strong> — stop the request</li>
+        <li><strong>Count</strong> — count it only (useful to test a rule before blocking)</li>
+      </ul>
+    </li>
+    <li>Common rule types:
+      <ul>
+        <li><strong>Managed rule groups</strong> — ready-made protections from AWS</li>
+        <li><strong>Custom rules</strong> — rules we write ourselves</li>
+        <li><strong>Rate-based rules</strong> — act when a source sends too many requests</li>
+        <li><strong>IP sets</strong> — allow or block specific IP ranges</li>
+        <li><strong>Geo-match</strong> — match by country</li>
+      </ul>
+    </li>
+  </ul>
+
+  <footer>AWS ALB fundamentals</footer>
+</article>
+</main>
+</body>
+</html>

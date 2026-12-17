@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS EC2</title>
+  <style>
+    :root {
+      --ink: #243247;
+      --muted: #607086;
+      --line: #dce4ee;
+      --soft: #f5f8fc;
+      --blue: #2457a6;
+      --blue-soft: #edf4ff;
+      --green: #24734b;
+      --green-soft: #edf8f1;
+      --amber: #805b16;
+      --amber-soft: #fff8e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f5f9;
+      color: var(--ink);
+      font: 15px/1.65 Arial, Helvetica, sans-serif;
+    }
+    main {
+      max-width: 900px;
+      margin: 36px auto;
+      padding: 0 20px 40px;
+    }
+    article {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 38px 44px;
+      box-shadow: 0 8px 28px rgba(28, 48, 76, .06);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    .intro { color: var(--muted); margin: 0 0 28px; }
+    h2 {
+      font-size: 19px;
+      margin: 30px 0 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 {
+      font-size: 15px;
+      margin: 18px 0 6px;
+      color: var(--ink);
+    }
+    p { margin: 9px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li { margin: 5px 0; }
+    code {
+      background: #f0f3f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font: .92em Consolas, monospace;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 18px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .node {
+      min-width: 130px;
+      text-align: center;
+      padding: 11px 13px;
+      border: 1px solid #cbd8e8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .node strong { display: block; }
+    .node small { color: var(--muted); }
+    .arrow { color: #8292a8; font-size: 20px; font-weight: bold; }
+    .note, .important {
+      padding: 13px 15px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    .note { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .important { background: var(--amber-soft); border-left: 4px solid #d49a2a; }
+    .success { background: var(--green-soft); border-left: 4px solid var(--green); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      article { padding: 25px 20px; }
+      h1 { font-size: 25px; }
+      .flow { flex-direction: column; }
+      .arrow { transform: rotate(90deg); }
+      .node { width: 100%; }
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { margin: 0 auto; max-width: none; padding: 0; }
+      article { box-shadow: none; border: 0; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+  <h1>AWS EC2</h1>
+  <p class="intro">Notes on Amazon EC2.</p>
+
+  <h2>1. What is EC2?</h2>
+  <ul>
+    <li><strong>Amazon EC2 (Elastic Compute Cloud)</strong> gives us a virtual computer in AWS.</li>
+    <li>We get CPU, RAM, storage, an OS, and network access, and we run our own software on it.</li>
+    <li>AWS manages the physical hardware. We manage the OS and the apps we install.</li>
+  </ul>
+
+  <h2>2. Accessing the virtual machine (EC2 Instance)</h2>
+  <ul>
+    <li><strong>SSH</strong> (secure shell) lets us securely log into the EC2 machine and run commands on it.</li>
+    <li>An <strong>SSH key pair</strong> authenticates us to the instance.</li>
+    <li>It has a public key (on the instance) and a private <code>.pem</code> key (on our laptop).</li>
+    <li>SSH command: <code>ssh -i key.pem ubuntu@&lt;EC2-PUBLIC-IP&gt;</code></li>
+    <li>EC2 security group must allow inbound type <code>SSH</code> on port <code>22</code>.</li>
+  </ul>
+
+  <h2>3. EC2 setup</h2>
+  <ol>
+    <li>Open <strong>EC2</strong> → <strong>Launch instance</strong>.</li>
+    <li>Give the instance a <strong>name</strong>.</li>
+    <li>Choose an <strong>AMI</strong> (OS image), e.g. Ubuntu Server.</li>
+    <li>Choose an <strong>instance type</strong> (CPU/RAM), e.g. <code>t3.micro</code>.</li>
+    <li>Create or select a <strong>key pair</strong> (for SSH) and download the <code>.pem</code> file.</li>
+    <li>Configure <strong>network</strong>:
+      <ul>
+        <li>VPC and subnet</li>
+        <li>Auto-assign public IP (to access instance over internet / SSH from outside)</li>
+        <li>Security group — allow SSH (port 22) and add app ports later</li>
+      </ul>
+    </li>
+    <li>Configure <strong>storage</strong> (e.g. gp3 disk size).</li>
+    <li>Click <strong>Launch instance</strong> and wait until the instance is <strong>running</strong>.</li>
+    <li>Copy the <strong>public IP</strong> (or public DNS) and connect with SSH.</li>
+  </ol>
+
+  <h2>4. Elastic IP</h2>
+  <ul>
+    <li>By default, an EC2 public IP can change when we <strong>stop and start</strong> the instance.</li>
+    <li>An <strong>Elastic IP</strong> is a fixed public IPv4 address in our AWS account.</li>
+    <li>We associate it with the instance so the public IP stays the same across stop/start.</li>
+    <li>We can also move (reattach) that Elastic IP to another instance if needed.</li>
+  </ul>
+
+
+  <h2>5. Deploy a Docker application</h2>
+  <ul>
+    <li>On the EC2 instance, install Docker and start the Docker service.</li>
+    <li>Log in to <strong>ECR</strong>, pull the app image, and run it as a container.</li>
+    <li>Map the container port to the instance port</li>
+    <li>Create a <code>.env</code> file on EC2.</li>
+    <li>Run the container: <code>docker run -d --name myapp --env-file .env -p 8000:8000 &lt;ECR-IMAGE-URI&gt;</code></li>
+    <li>In the EC2 security group, add an inbound rule for the app port (TCP 8000).</li>
+    <li>Restart policy <code>--restart unless-stopped</code> helps to keep the container running if it crashes or the instance reboots</li>
+  </ul>
+
+  <h2>6. IAM</h2>
+  <ul>
+    <li><strong>IAM</strong> (Identity and Access Management) controls who can do what in AWS.</li>
+    <li>An <strong>IAM user</strong> is an AWS user that can access AWS services.</li>
+    <li>For programmatic access, we can create an <strong>Access Key ID</strong> and <strong>Secret Access Key</strong> for that user.</li>
+    <li>An <strong>IAM role</strong> is a set of permissions that an AWS service can use temporarily.</li>
+    <li>AWS gives the service short-lived credentials automatically, we do not store permanent access keys on the machine.</li>
+  </ul>
+  <h3>Example: ECR IAM role</h3>
+  <ul>
+    <li>EC2 needs permission to pull our private image from <strong>ECR</strong>.</li>
+    <li>We attach an IAM role to the instance (e.g. <code>AmazonEC2ContainerRegistryReadOnly</code>).</li>
+    <li>EC2 uses that role’s temporary credentials to log into ECR and pull the image.</li>
+    <li>This is safer than saving an IAM user’s access keys on the EC2 instance.</li>
+  </ul>
+
+  <h2>7. Deploy an application directly</h2>
+  <ul>
+    <li>Install Python (and Git) on Ubuntu.</li>
+    <li>Clone the app, create a <strong>venv</strong>, install <code>requirements.txt</code>.</li>
+    <li>Run with Uvicorn (or similar) on <code>0.0.0.0:8000</code>.</li>
+    <li>Use <strong>systemd</strong> to keep the process running.</li>
+  </ul>
+  <div class="note">
+    <strong>In Evolra:</strong>
+    <ul>
+      <li>We put the backend code on S3 as a zip.</li>
+      <li>We put a deploy script in S3 <code>deploy_from_s3.sh</code>.</li>
+      <li>On the EC2 instance, run the deploy script.</li> 
+      <li>The script pulls the code zip from S3, unpacks it, and starts the application services.</li>
+    </ul>
+  </div>
+
+
+  <h2>8. systemd</h2>
+  <ul>
+    <li>If we start the app in an SSH terminal, it stops when we close the terminal.</li>
+    <li><strong>systemd</strong> is Linux’s service manager. It keeps the app running as a background service.</li>
+    <li>It can:
+      <ul>
+        <li>Start the app in the background</li>
+        <li>Start the app automatically when the instance boots</li>
+        <li>Restart the app if it crashes</li>
+      </ul>
+    </li>
+    <li>We create a service file <code>/etc/systemd/system/myapp.service</code>.</li>
+    <li>In that file we set things like:
+      <ul>
+        <li><code>ExecStart</code> — command to run the app (e.g. uvicorn)</li>
+        <li><code>User</code> — which Linux user runs it</li>
+        <li><code>WorkingDirectory</code> — app folder</li>
+        <li><code>EnvironmentFile</code> — path to <code>.env</code></li>
+        <li><code>Restart=always</code> — restart if the process exits</li>
+      </ul>
+    </li>
+  </ul>
+  <h3>Useful commands</h3>
+  <ul>
+    <li><code>sudo systemctl daemon-reload</code> — reload after editing the service file</li>
+    <li><code>sudo systemctl enable myapp</code> — start on boot</li>
+    <li><code>sudo systemctl start myapp</code> — start now</li>
+    <li><code>sudo systemctl status myapp</code> — check status</li>
+    <li><code>sudo journalctl -u myapp -f</code> — follow logs</li>
+  </ul>
+
+  <h2>9. Auto Scaling Groups (ASG)</h2>
+  <ul>
+    <li>An <strong>Auto Scaling Group (ASG)</strong> manages a group of EC2 instances for us.</li>
+    <li>ASG can add or remove instances based on metrics (e.g. CPU usage) using scaling policies.</li>
+    <li>Along with the scaling policies, we can set how many instances it should keep:
+      <ul>
+        <li><strong>Minimum</strong> — never go below this many</li>
+        <li><strong>Desired</strong> — the target number to run right now</li>
+        <li><strong>Maximum</strong> — never go above this many</li>
+      </ul>
+    </li>
+    <li><strong>Scale out</strong> — add more instances when load is high.</li>
+    <li><strong>Scale in</strong> — remove instances when load is low (still respects minimum).</li>
+    <li>If an instance becomes unhealthy, ASG can terminate it and launch a replacement to keep desired capacity.</li>
+  </ul>
+
+  <h3>Launch Template</h3>
+  <ul>
+    <li>ASG uses a <strong>Launch Template</strong> to create new instances.</li>
+    <li>It's a blueprint which includes the configuration of the EC2 instance.</li>
+    <li>ASG uses it so every new instance is created the same way.</li>
+    <li>Includes AMI, instance type, storage, security groups, IAM role, key pair, User Data, etc.</li>
+
+  </ul>
+  <h3>User Data</h3>
+  <ul>
+    <li>ASG starts a new instance using the Launch Template.
+      <li>That instance should have the same software and the application running.</li>
+    <li><strong>User Data</strong> is the startup script in the Launch Template that does this setup on the new instance.</li>
+  </ul>
+
+  <h3>Attach ASG to target group</h3>
+  <ul>
+    <li>Once the application uses an <strong>ALB</strong>, we attach the ASG to the ALB <strong>target group</strong>.</li>
+    <li>When ASG adds or removes instances, they are registered or deregistered in the target group automatically.</li>
+    <li>The ALB checks each target’s <strong>health</strong>.</li>
+    <li>When a target is healthy, the ALB starts forwarding traffic to it.</li>
+  </ul>
+
+
+
+
+
+
+
+
+  <footer>AWS EC2 fundamentals</footer>
+</article>
+</main>
+</body>
+</html>
